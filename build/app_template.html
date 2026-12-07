@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hands-on Learning Library</title>
+<meta name="description" content="A searchable library of interactive simulators, 3D models and explorable explanations for every school subject and university major, for learners and teachers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a friendly school library that learners browse and teachers plan from
+   IDEA a library shelf; each subject is a book spine, its height the number of tools
+   PICTURE the shelf of 18 coloured spines, clickable, the chosen one pulled forward
+   COLOUR white ground, near-black ink, cobalt accent; subject colours live on the spines and dots
+   TYPE Figtree 800 for titles, Figtree for text
+   LAYOUT title and search across the top, shelf beneath; sticky filter bar; card grid; saved list slides in from the right */
+:root{color-scheme:light;--bg:#ffffff;--ink:#16181d;--mute:#5b6170;--panel:#f4f5f8;--card:#ffffff;--rule:#e2e4ea;--acc:#1f4fd8;--accink:#ffffff;--wood:#c9a57a;--ok:#1d7a3a;--warn:#a15c00;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111318;--ink:#eceef3;--mute:#a2a8b6;--panel:#1a1d24;--card:#181b22;--rule:#2b2f39;--acc:#86a2ff;--accink:#0d1020;--wood:#5b4630;--ok:#7fd39a;--warn:#f0b45a;--bad:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111318;--ink:#eceef3;--mute:#a2a8b6;--panel:#1a1d24;--card:#181b22;--rule:#2b2f39;--acc:#86a2ff;--accink:#0d1020;--wood:#5b4630;--ok:#7fd39a;--warn:#f0b45a;--bad:#ff8a80}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding-top:clamp(24px,4vw,48px)}
+.head{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance;max-width:16ch}
+.sub{margin:10px 0 0;color:var(--mute);font-size:17px;max-width:56ch}
+.big{position:relative;flex:1 1 360px;max-width:520px}
+.big input{width:100%;font-size:18px;padding:16px 64px 16px 50px;border:2px solid var(--ink);border-radius:14px;background:var(--bg);min-height:58px}
+.big svg{position:absolute;left:17px;top:50%;translate:0 -50%;width:20px;height:20px;stroke:var(--mute)}
+.big kbd{position:absolute;right:14px;top:50%;translate:0 -50%;font:600 13px Figtree,sans-serif;border:1px solid var(--rule);border-radius:6px;padding:2px 8px;color:var(--mute)}
+.shelf{display:flex;align-items:flex-end;gap:5px;overflow-x:auto;padding:28px 2px 0;margin-top:14px;scroll-snap-type:x proximity}
+.spine{flex:1 1 40px;max-width:78px;position:relative;border:0;border-radius:5px 5px 2px 2px;color:#fff;cursor:pointer;padding:12px 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;scroll-snap-align:start;background:var(--c);box-shadow:inset 6px 0 0 rgba(255,255,255,.16),inset -8px 0 0 rgba(0,0,0,.16);transition:translate .2s ease}
+.spine::before,.spine::after{content:"";position:absolute;left:0;right:0;height:3px;background:rgba(255,255,255,.45)}
+.spine::before{top:9px}
+.spine::after{bottom:26px}
+.spine span{writing-mode:vertical-rl;rotate:180deg;font-weight:700;font-size:13px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 4px)}
+.spine b{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:13px;font-weight:800}
+.spine:hover{translate:0 -6px}
+.spine[aria-pressed=true]{translate:0 -18px;box-shadow:inset 6px 0 0 rgba(255,255,255,.16),inset -8px 0 0 rgba(0,0,0,.16),0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.plank{height:14px;background:var(--wood);border-radius:2px;box-shadow:0 6px 0 color-mix(in srgb,var(--wood) 60%,#000)}
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);margin-top:26px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:10px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grp>small{font-size:13px;color:var(--mute);margin-right:2px}
+.chip{border:1.5px solid var(--rule);background:var(--bg);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;cursor:pointer;min-height:40px;white-space:nowrap}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sep{width:1px;height:28px;background:var(--rule)}
+.right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select{border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);padding:8px 10px;min-height:40px;font-size:14px}
+.mine{background:var(--acc);color:var(--accink);border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;min-height:40px;white-space:nowrap}
+.mine b{background:var(--accink);color:var(--acc);border-radius:999px;padding:0 7px;margin-left:6px;font-size:13px}
+.ftoggle{display:none}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px 40px;padding-block:28px 8px;align-items:start}
+.intro h2{font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.intro .meta{color:var(--mute);margin:0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:8px;vertical-align:1px}
+.picks{background:var(--panel);border-radius:14px;padding:16px 20px;font-size:15.5px}
+.picks h3{margin:0 0 4px;font-size:16px}
+.picks p{margin:0}
+.shared{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border:1.5px solid var(--acc);border-radius:12px;padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px;color:var(--mute);font-size:15px}
+.link{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;padding-bottom:20px}
+.card{background:var(--card);border:1.5px solid var(--rule);border-radius:16px;padding:16px 16px 12px;display:flex;flex-direction:column;gap:9px;position:relative}
+.card:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--rule))}
+.card .subj{font-size:13px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-right:40px}
+.card .subj .dot{margin:0;width:10px;height:10px}
+.card h3{font-size:19px;line-height:1.2;margin:0;letter-spacing:-.01em}
+.card h3 a{color:inherit;text-decoration:none}
+.card h3 a:hover{color:var(--acc);text-decoration:underline}
+.dom{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin-top:-5px}
+.top{background:#ffd84d;color:#3a2c00;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px}
+.desc{margin:0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--panel);white-space:nowrap}
+.tag.free{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.tag.paid{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.tag.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:6px;border-top:1px solid var(--rule)}
+.open{flex:1;text-align:center;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;border-radius:10px;padding:10px;min-height:44px;font-size:15px}
+.open:hover{background:var(--acc);color:var(--accink)}
+.open[aria-disabled=true]{opacity:.4;pointer-events:none}
+.save{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;cursor:pointer;border-radius:10px;display:grid;place-items:center}
+.save svg{width:24px;height:24px;fill:none;stroke:var(--mute);stroke-width:2}
+.save[aria-pressed=true] svg{fill:#f5b301;stroke:#c98f00}
+.save:hover{background:var(--panel)}
+details.more{font-size:13.5px;color:var(--mute)}
+details.more summary{cursor:pointer;padding:6px 0;min-height:32px;font-weight:600}
+details.more dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:4px 0 0}
+details.more dt{font-weight:600;color:var(--ink)}
+details.more dd{margin:0}
+.moreBtn{display:block;margin:6px auto 48px;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:12px 26px;font-weight:700;cursor:pointer;min-height:48px}
+.empty{text-align:center;padding:60px 16px;color:var(--mute)}
+.empty b{display:block;font-size:22px;color:var(--ink);margin-bottom:6px}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(440px,100%);background:var(--bg);border-left:1px solid var(--rule);z-index:50;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.14)}
+.drawer.on{transform:none;visibility:visible;transition:transform .25s ease}
+.scrim{position:fixed;inset:0;background:rgba(10,12,18,.4);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--rule)}
+.dh h2{margin:0;font-size:22px}
+.x{width:44px;height:44px;border:0;background:var(--panel);border-radius:10px;cursor:pointer;font-size:22px;line-height:1}
+.dl{flex:1;overflow-y:auto;padding:8px 20px;margin:0;list-style:none}
+.dl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.dl li a{font-weight:700;text-decoration:none;color:var(--ink)}
+.dl li small{color:var(--mute);grid-column:1;overflow-wrap:anywhere}
+.dl li button{grid-row:1/3;grid-column:2;align-self:center;border:1px solid var(--rule);background:var(--bg);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+.da{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 20px 20px;border-top:1px solid var(--rule)}
+.da button{border:1.5px solid var(--ink);background:var(--bg);border-radius:10px;min-height:44px;font-weight:600;cursor:pointer}
+.da button.pri{background:var(--ink);color:var(--bg)}
+.dempty{color:var(--mute);padding:30px 0;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1;pointer-events:auto}
+.undo{margin-left:12px;background:none;border:1.5px solid currentColor;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;color:inherit}
+footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;padding:28px 0 40px}
+.print{display:none}
+.notice{background:color-mix(in srgb,var(--warn) 14%,var(--bg));border:1.5px solid var(--warn);border-radius:12px;padding:12px 16px;margin-top:16px}
+dialog{border:0;border-radius:16px;padding:20px;max-width:min(560px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,12,18,.45)}
+dialog h2{margin:0 0 6px;font-size:20px}
+dialog textarea{width:100%;min-height:160px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1.5px solid var(--rule);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+dialog button{border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer}
+.nolink{color:var(--mute);font-weight:700}
+@media(max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+ .ftoggle{display:inline-flex;align-items:center;gap:6px}
+ .filters{display:none;width:100%;flex-direction:column;align-items:stretch;gap:10px}
+ .filters.on{display:flex}
+ .sep{display:none}
+ .right{margin-left:0;width:100%;justify-content:space-between}
+ .spine{flex:0 0 52px}
+ .big kbd{display:none}
+ html{scroll-padding-top:120px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ body.handout>*:not(.print){display:none!important}
+ body.handout .print{display:block;color:#000;font:12pt/1.5 Figtree,sans-serif}
+ body:not(.handout) .bar,body:not(.handout) .shelf,body:not(.handout) .plank,body:not(.handout) .moreBtn,body:not(.handout) .save,body:not(.handout) details.more,body:not(.handout) .drawer,body:not(.handout) .scrim,body:not(.handout) .toast,body:not(.handout) .big{display:none!important}
+ .card{break-inside:avoid}
+ .print h1{font-size:22pt}
+ .print li{margin-bottom:8pt}
+ .print a{color:#000}
+}
+</style>
+</head>
+<body>
+<header id="hdr">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>Learn it by playing with it</h1>
+    <p class="sub" id="sub">Interactive simulators, 3D models and explorable explanations for every school subject and university major. Pick a subject, filter by level and price, and save the ones you like.</p>
+   </div>
+   <label class="big" for="q">
+    <svg viewBox="0 0 24 24" stroke-width="2.4" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Try: circuits, anatomy, 3D, statistics" autocomplete="off" aria-label="Search tools">
+    <kbd>/</kbd>
+   </label>
+  </div>
+  <div class="shelf" id="shelf" role="group" aria-label="Choose a subject"></div>
+  <div class="plank" aria-hidden="true"></div>
+ </div>
+</header>
+
+<div class="bar">
+ <div class="wrap">
+  <button class="chip ftoggle" id="ft" aria-expanded="false" aria-controls="filters">Filters <span id="fc"></span></button>
+  <div class="filters grp" id="filters">
+   <div class="grp" id="lv"><small>Level</small></div>
+   <span class="sep"></span>
+   <div class="grp" id="cs"><small>Price</small></div>
+   <span class="sep"></span>
+   <div class="grp"><button class="chip" id="ok" aria-pressed="false">Working links only</button></div>
+  </div>
+  <div class="right">
+   <select id="pf" aria-label="Works on">
+    <option value="">Any device</option>
+    <option value="web">Web browser</option>
+    <option value="ios">iPhone/iPad</option>
+    <option value="android">Android</option>
+    <option value="desktop">Desktop app</option>
+    <option value="vr">VR headset</option>
+   </select>
+   <select id="sort" aria-label="Sort by">
+    <option value="rec">Best first</option>
+    <option value="az">A to Z</option>
+    <option value="subj">By subject</option>
+   </select>
+   <button class="mine" id="mine">My list <b id="mc">0</b></button>
+  </div>
+ </div>
+</div>
+
+<main class="wrap" id="main">
+ <div id="noticeBox"></div>
+ <div id="sharedBox"></div>
+ <section class="intro" id="intro" aria-live="polite"></section>
+ <div class="status"><span id="count" role="status"></span><button class="link" id="clear" hidden>Clear all filters</button></div>
+ <div class="grid" id="grid"></div>
+ <button class="moreBtn" id="more" hidden>Show more</button>
+</main>
+
+<footer>
+ <div class="wrap">Compiled from a research catalog whose links were checked on 7 December 2026. A tool with no warning tag loaded that day, which doesn't guarantee every simulation still works. Prices marked as unconfirmed came from background knowledge, so check them on the tool's own site. Your saved list stays in this browser only.</div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="My list" aria-hidden="true">
+ <div class="dh"><h2>My list</h2><button class="x" id="dx" aria-label="Close my list">×</button></div>
+ <ul class="dl" id="dl"></ul>
+ <div class="da">
+  <button class="pri" id="print">Print handout</button>
+  <button id="copyTxt">Copy as text</button>
+  <button id="copyLink">Copy share link</button>
+  <button id="clr">Clear list</button>
+ </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="print" id="printArea"></div>
+<dialog id="copyDlg" aria-labelledby="copyT"><h2 id="copyT">Copy this text</h2><p id="copyMsg">Your browser didn't allow automatic copying. Select the text below and press Ctrl+C (Cmd+C on a Mac).</p><textarea id="copyTa" readonly></textarea><div class="row"><button id="copyClose">Done</button></div></dialog>
+
+<script>const DATA=/*DATA*/null;</script>
+<script>
+{
+if(!DATA||!DATA.tools||!DATA.subjects){document.body.insertAdjacentHTML('afterbegin','<p role="alert" style="padding:16px;margin:0;background:#b42318;color:#fff">The tool data is missing from this page. Rebuild it with: python3 build/extract.py report.md build/app_template.html index.html</p>');throw new Error('DATA missing')}
+const S=DATA.subjects,T=DATA.tools,byS=Object.fromEntries(S.map(s=>[s.id,s])),byId=Object.fromEntries(T.map(t=>[t.id,t]));
+const LV=['Elementary','Middle school','High school','University','Graduate & pro'];
+const CS={free:'Free',freemium:'Free + paid',paid:'Paid',unknown:'Price unclear'};
+const PF={web:'Web',ios:'iPhone/iPad',android:'Android',desktop:'Desktop',vr:'VR'};
+const STL={live:'',frozen:'No longer updated',unverified:'Link not checked',failed:'Link failed when checked',dead:'May be offline'};
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:'';
+let storageOk=true,warned=false;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn('Could not save',k,e);storageOk=false;return false}}};
+const notice=html=>{$('noticeBox').innerHTML=html?`<div class="notice" role="alert">${html}</div>`:''};
+const DEF={subj:'all',q:'',lv:[],cs:[],pf:[],ok:false,sort:'rec'};
+const saved=store.get('hll-filters',{})||{};
+const arrOf=(v,ok)=>Array.isArray(v)?v.filter(x=>ok.includes(x)):[];
+const st={
+ subj:saved.subj==='all'||has(byS,saved.subj)?saved.subj:'all',
+ q:typeof saved.q==='string'?saved.q:'',
+ lv:arrOf(saved.lv,['0','1','2','3','4']),cs:arrOf(saved.cs,['free','freemium','paid']),pf:arrOf(saved.pf,Object.keys(PF)).slice(0,1),
+ ok:saved.ok===true,sort:['rec','az','subj'].includes(saved.sort)?saved.sort:'rec'};
+const rawList=store.get('hll-list',[]);
+let mine=Array.isArray(rawList)?rawList.filter(id=>typeof id==='string'&&has(byId,id)):[];
+const lost=Array.isArray(rawList)?rawList.length-mine.length:0;
+let shared=null,sharedMissing=0,shown=48;
+const readHash=()=>{const m=location.hash.match(/^#list=([\w,-]+)$/);shared=null;sharedMissing=0;
+ if(location.hash.startsWith('#list=')&&!m){notice('This shared link is damaged, so it could not be opened. Ask the sender to copy it again.');return}
+ if(!m)return;const ids=[...new Set(m[1].split(',').filter(Boolean))];shared=ids.filter(id=>has(byId,id));sharedMissing=ids.length-shared.length;
+ if(!shared.length){shared=null;notice("None of the tools in this shared link are in this version of the library. Showing everything instead.")}};
+const clearHash=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+const leaveShared=()=>{if(shared){shared=null;clearHash()}};
+readHash();
+if(lost>0)notice(`${lost} saved tool${lost>1?'s are':' is'} no longer in this version of the library and ${lost>1?'were':'was'} left out of My list.`);
+
+const cnt=id=>id==='all'?T.length:T.filter(t=>t.s===id).length;
+const maxN=Math.max(...S.map(s=>cnt(s.id)));
+const spines=[{id:'all',name:'Everything',color:'#16181d'},...S];
+$('shelf').innerHTML=spines.map(s=>{const n=cnt(s.id),h=s.id==='all'?230:Math.round(120+110*n/maxN);return `<button class="spine" style="--c:${esc(s.color)};height:${h}px" data-s="${esc(s.id)}" aria-pressed="false" title="${esc(s.name)}: ${n} tools"><span>${esc(s.name)}</span><b>${n}</b></button>`}).join('');
+const chips=(el,arr,key)=>{$(el).insertAdjacentHTML('beforeend',arr.map(([v,l])=>`<button class="chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="false">${esc(l)}</button>`).join(''))};
+chips('lv',LV.map((l,i)=>[String(i),l]),'lv');
+chips('cs',[['free','Free'],['freemium','Free + paid'],['paid','Paid']],'cs');
+if(!Array.isArray(st.pf))st.pf=[];$('q').value=st.q;$('sort').value=st.sort;$('pf').value=st.pf[0]||'';
+
+const match=t=>{
+ if(shared)return shared.includes(t.id);
+ if(st.subj!=='all'&&t.s!==st.subj)return false;
+ if(st.lv.length&&!st.lv.some(v=>t.l.includes(+v)))return false;
+ if(st.cs.length&&!st.cs.includes(t.c))return false;
+ if(st.pf.length&&!st.pf.some(v=>t.p.includes(v)))return false;
+ if(st.ok&&(t.st==='dead'||t.st==='unverified'))return false;
+ const words=st.q.toLowerCase().split(/\s+/).filter(Boolean);
+ if(words.length){const h=(t.n+' '+t.t+' '+t.u+' '+byS[t.s].name+' '+t.pr).toLowerCase();if(!words.every(w=>h.includes(w)))return false}
+ return true};
+const rank={live:0,frozen:1,unverified:2,dead:3};
+const order=a=>{const o=T.indexOf.bind(T);
+ if(st.sort==='az')return a.sort((x,y)=>x.n.localeCompare(y.n));
+ if(st.sort==='subj')return a.sort((x,y)=>S.findIndex(s=>s.id===x.s)-S.findIndex(s=>s.id===y.s)||x.n.localeCompare(y.n));
+ return a.sort((x,y)=>(y.f-x.f)||(rank[x.st]-rank[y.st])||((x.c==='free'?0:1)-(y.c==='free'?0:1))||o(x)-o(y))};
+const lvTxt=l=>!l.length?'':l.length===1?LV[l[0]]:LV[l[0]]+' to '+LV[l[l.length-1]].toLowerCase();
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" stroke-linejoin="round"/></svg>';
+const card=t=>{const s=byS[t.s],u=safeUrl(t.u),saved=mine.includes(t.id);
+ return `<article class="card" style="--c:${esc(s.color)}">
+ <div class="subj"><span class="dot"></span>${esc(s.name)}${t.f?'<span class="top">Start here</span>':''}</div>
+ <button class="save" data-id="${esc(t.id)}" aria-pressed="${saved}" aria-label="${saved?'Remove from':'Save to'} my list: ${esc(t.n)}">${star}</button>
+ <h3>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t.n)}</a>`:esc(t.n)}</h3>
+ ${u?`<div class="dom">${esc(dom(u))}</div>`:''}
+ <p class="desc">${esc(t.t)}</p>
+ <div class="tags">${t.l.length?`<span class="tag">${esc(lvTxt(t.l))}</span>`:''}<span class="tag ${t.c==='free'?'free':t.c==='paid'?'paid':''}">${CS[t.c]}</span>${t.p.map(p=>`<span class="tag">${PF[p]}</span>`).join('')}${STL[t.st]?`<span class="tag ${t.st==='dead'?'bad':''}">${STL[t.st]}</span>`:''}</div>
+ <details class="more"><summary>Details</summary><dl><dt>Topics</dt><dd>${esc(t.t)}</dd><dt>Level</dt><dd>${esc(t.lr||'Not stated')}</dd><dt>Price</dt><dd>${esc(t.cr||'Not stated')}</dd><dt>Platform</dt><dd>${esc(t.pr||'Not stated')}</dd><dt>Link</dt><dd>${esc(t.sr||'Not checked')}</dd></dl></details>
+ <div class="foot">${u?`<a class="open" href="${esc(u)}" target="_blank" rel="noopener">Open tool ↗</a>`:'<span class="open" aria-disabled="true">No public link</span>'}</div>
+ </article>`};
+
+const intro=list=>{
+ if(shared){$('intro').innerHTML=`<div><h2>A shared list</h2><p class="meta">${shared.length} tool${shared.length>1?'s':''} someone picked for you.${sharedMissing?` ${sharedMissing} more from the link ${sharedMissing>1?'are':'is'} no longer in the library.`:''}</p></div>`;return}
+ const s=st.subj==='all'?null:byS[st.subj];
+ const head=s?`<div><h2><span class="dot" style="--c:${esc(s.color)}"></span>${esc(s.name)}</h2><p class="meta">${cnt(s.id)} tools in this subject${s.id==='hubs'?', each covering many subjects':''}.</p></div>`
+  :`<div><h2>Everything</h2><p class="meta">${T.length} tools across ${S.length} subjects. ${T.filter(t=>t.c==='free').length} are free. Tools marked <b>Start here</b> are the best places to begin.</p></div>`;
+ const body=s&&s.picks?`<div class="picks"><h3>Where to start</h3><p>${s.picks}</p></div>`
+  :`<div class="picks"><h3>New here?</h3><p>Click a book on the shelf to pick a subject, then use <b>Level</b> to match your class or course. Press the star on any tool to add it to <b>My list</b>. From there teachers can print a handout or copy a link to share with students.</p></div>`;
+ $('intro').innerHTML=head+body};
+
+const render=(keep)=>{
+ const list=order(T.filter(match));
+ if(!keep)shown=48;
+ intro(list);
+ $('grid').innerHTML=list.length?list.slice(0,shown).map(card).join(''):`<div class="empty" style="grid-column:1/-1"><b>No tools match</b>Try fewer filters or a different word.</div>`;
+ $('more').hidden=list.length<=shown;
+ $('more').textContent=`Show more (${list.length-shown} left)`;
+ const active=st.lv.length+st.cs.length+st.pf.length+(st.ok?1:0);
+ $('count').textContent=`Showing ${Math.min(shown,list.length)} of ${list.length} tools`;
+ $('clear').hidden=!(active||st.q||st.subj!=='all');
+ $('fc').textContent=active?`(${active})`:'';
+ document.querySelectorAll('.spine').forEach(b=>b.setAttribute('aria-pressed',String(!shared&&b.dataset.s===st.subj)));
+ document.querySelectorAll('.chip[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(st[b.dataset.k].includes(b.dataset.v))));
+ $('ok').setAttribute('aria-pressed',String(st.ok));
+ $('sharedBox').innerHTML=shared?`<div class="shared"><span>You're viewing a shared list of ${shared.length} tools.</span><button class="chip" id="keep">Add all to my list</button><button class="link" id="exitShared">Browse everything</button></div>`:'';
+ store.set('hll-filters',{subj:st.subj,lv:st.lv,cs:st.cs,pf:st.pf,ok:st.ok,sort:st.sort,q:st.q});
+};
+const warnStorage=()=>{if(!storageOk&&!warned){warned=true;notice("Your browser isn't letting this page save, so My list will be lost when you close the tab. Use <b>Copy as text</b> to keep it.")}};
+const drawList=()=>{
+ $('mc').textContent=mine.length;
+ $('dl').innerHTML=mine.length?mine.map(id=>{const t=byId[id],u=safeUrl(t.u);return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t.n)}</a>`:`<span class="nolink">${esc(t.n)}</span>`}<small>${esc(byS[t.s].name)} · ${u?esc(dom(u)):'no public link'}</small><button data-rm="${esc(id)}" aria-label="Remove ${esc(t.n)}">Remove</button></li>`}).join(''):'<li class="dempty" style="display:block">Nothing saved yet. Press the star on a tool to add it here.</li>';
+ store.set('hll-list',mine);warnStorage()};
+const toast=(msg,undo)=>{const e=$('toast');e.innerHTML='';e.append(msg);if(undo){const b=document.createElement('button');b.textContent='Undo';b.className='undo';b.onclick=()=>{mine=[...undo,...mine.filter(id=>!undo.includes(id))];drawList();render(true);e.classList.remove('on')};e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?5000:1800)};
+const DEFMSG=$('copyMsg').textContent;
+const manual=(txt,msg)=>{$('copyMsg').textContent=msg||DEFMSG;$('copyTa').value=txt;const d=$('copyDlg');if(d.showModal){d.showModal();$('copyTa').select()}else{toast('Copy failed. Your browser blocked it.')}};
+const copy=async(txt,msg)=>{try{if(!navigator.clipboard)throw new Error('no clipboard');await navigator.clipboard.writeText(txt);toast(msg||'Copied')}catch(e){manual(txt)}};
+const openD=on=>{if(on)$('drawer').inert=false;$('drawer').classList.toggle('on',on);$('scrim').classList.toggle('on',on);$('drawer').setAttribute('aria-hidden',String(!on));
+ for(const el of [$('hdr'),document.querySelector('.bar'),$('main'),document.querySelector('footer')])el.inert=on;
+ if(on)$('dx').focus();else $('mine').focus()};
+$('drawer').inert=true;
+$('drawer').addEventListener('transitionend',()=>{$('drawer').inert=!$('drawer').classList.contains('on')});
+$('copyClose').addEventListener('click',()=>$('copyDlg').close());
+
+$('shelf').addEventListener('click',e=>{const b=e.target.closest('.spine');if(!b)return;leaveShared();st.subj=b.dataset.s;render();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
+document.querySelector('.bar').addEventListener('click',e=>{const b=e.target.closest('.chip[data-k]');if(!b)return;leaveShared();const a=st[b.dataset.k],i=a.indexOf(b.dataset.v);i<0?a.push(b.dataset.v):a.splice(i,1);render()});
+$('ok').addEventListener('click',()=>{leaveShared();st.ok=!st.ok;render()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
+$('pf').addEventListener('change',e=>{leaveShared();st.pf=e.target.value?[e.target.value]:[];render()});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value.trim();leaveShared();render()},120)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';st.q='';render()}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/input|select|textarea/i.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}if(e.key==='Escape'&&$('drawer').classList.contains('on'))openD(false)});
+$('clear').addEventListener('click',()=>{leaveShared();Object.assign(st,{subj:'all',q:'',lv:[],cs:[],pf:[],ok:false});$('q').value='';$('pf').value='';render()});
+$('ft').addEventListener('click',()=>{const on=$('filters').classList.toggle('on');$('ft').setAttribute('aria-expanded',String(on))});
+$('more').addEventListener('click',()=>{shown+=48;render(true)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.save');if(!b)return;const id=b.dataset.id,i=mine.indexOf(id);if(i<0){mine.push(id);toast('Saved to My list')}else mine.splice(i,1);
+ const on=i<0;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove from':'Save to')+' my list: '+byId[id].n);drawList()});
+$('sharedBox').addEventListener('click',e=>{if(e.target.id==='keep'){shared.forEach(id=>{if(!mine.includes(id))mine.push(id)});drawList();render(true);toast('Added to My list')}
+ if(e.target.id==='exitShared'){leaveShared();Object.assign(st,{subj:'all',q:'',lv:[],cs:[],pf:[],ok:false});$('q').value='';$('pf').value='';render()}});
+window.addEventListener('hashchange',()=>{readHash();render();scrollTo({top:0})});
+window.addEventListener('storage',e=>{if(e.key==='hll-list'){const v=store.get('hll-list',[]);mine=Array.isArray(v)?v.filter(id=>typeof id==='string'&&has(byId,id)):[];$('mc').textContent=mine.length;drawList();render(true)}});
+$('mine').addEventListener('click',()=>openD(true));
+$('dx').addEventListener('click',()=>openD(false));
+$('scrim').addEventListener('click',()=>openD(false));
+$('dl').addEventListener('click',e=>{const id=e.target.dataset.rm;if(!id)return;mine=mine.filter(x=>x!==id);drawList();render(true)});
+$('clr').addEventListener('click',()=>{if(!mine.length)return;const prev=mine.slice();mine=[];drawList();render(true);toast('List cleared. Press Undo to restore.',prev)});
+$('copyTxt').addEventListener('click',()=>{if(!mine.length)return toast('Your list is empty');copy(mine.map((id,i)=>{const t=byId[id];return `${i+1}. ${t.n} (${byS[t.s].name})\n   ${t.u||'No public link: search for it by name'}\n   ${t.t}`}).join('\n\n'))});
+$('copyLink').addEventListener('click',()=>{if(!mine.length)return toast('Your list is empty');const link=location.href.split('#')[0]+'#list='+mine.join(',');
+ if(location.protocol==='file:'){$('copyMsg').textContent="This page is opened from a file on this computer, so the link below only works here. To share it with students, put index.html on a website (for example GitHub Pages) or send them the list with Copy as text.";manual(link,$('copyMsg').textContent);return}
+ copy(link,'Share link copied')});
+$('print').addEventListener('click',()=>{if(!mine.length)return toast('Your list is empty');
+ $('printArea').innerHTML=`<h1>Interactive tools to explore</h1><ol>${mine.map(id=>{const t=byId[id];return `<li><b>${esc(t.n)}</b> (${esc(byS[t.s].name)})<br>${esc(t.u||'No public link: search for it by name')}<br>${esc(t.t)}</li>`}).join('')}</ol>`;
+ document.body.classList.add('handout');window.print()});
+window.addEventListener('afterprint',()=>document.body.classList.remove('handout'));
+
+drawList();render();
+}
+</script>
+</body>
+</html>
